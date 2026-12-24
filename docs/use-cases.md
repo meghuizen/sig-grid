@@ -1,6 +1,6 @@
 # Use cases and tests
 
-Unit: `pnpm test` (76 tests). Types: `pnpm test:types`. Browser: `pnpm test:e2e` (87 tests on desktop, tablet, phone and a 320px screen).
+Unit: `pnpm test` (85 tests). Types: `pnpm test:types`. Browser: `pnpm test:e2e` (93 tests on desktop, tablet, phone and a 320px screen).
 
 | Use case | What must be right | Test |
 |---|---|---|
@@ -20,6 +20,7 @@ Unit: `pnpm test` (76 tests). Types: `pnpm test:types`. Browser: `pnpm test:e2e`
 | Live stock prices while editing | Editor stays open, page stays put | `desktop` live data |
 | Server with pages | A new search sends one request, for page 1 | `grid`, `desktop` |
 | Server with after-id or token | No gaps or duplicate rows, stops at the end | `grid`, `desktop`, `mobile` |
+| Streaming server, list without an end | Rows appear while the list still arrives; changes, removals, limit, pausing and reconnecting; reading position and editor stay | `stream` unit, `stream` browser with a real HTTP server |
 | Slow server | An old response does not overwrite a new one | `grid` |
 | Server fails | Visible message, trying again works | `grid`, `desktop` |
 | Selecting rows for a bulk action | Range, select all, kept while filtering, forbidden rows refused | `events` unit and browser |

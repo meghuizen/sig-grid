@@ -17,10 +17,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test.slow();
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height: 850 });
-      for (const title of ['100,000', 'Tree', 'Pivot', 'Server', 'Live', 'Events', 'Review']) {
+      for (const title of ['100,000', 'Tree', 'Pivot', 'Server', 'Live', 'Streaming', 'Events', 'Review']) {
         await openCase(page, title);
         await expect(page.locator('.sg-row').first()).toBeVisible();
-        if (title === 'Live') await page.getByRole('button', { name: 'Pause' }).click();
+        if (title === 'Live' || title === 'Streaming') await page.getByRole('button', { name: 'Pause' }).click();
         await check(page);
       }
     });

@@ -23,6 +23,7 @@ pivots, server-side data and phones.
 - **Events**: clicks, selection, editing, details, moves, columns and server data
 - **Inline editing**: text, numbers, dates, checkboxes and option lists, with validation
 - **Server-side data**: pages, after-id or continuation tokens; outdated requests are cancelled
+- **Streaming**: rows that keep arriving from a server, with pausing, reconnecting and a steady scroll position
 - **Export and print**: CSV, Excel (`.xlsx`) and a print layout, without extra packages
 - **Responsive**: switches to cards below 600px
 - **Accessible**: keyboard operation, screen reader announcements, high contrast
@@ -254,6 +255,56 @@ the server does the searching, sorting and filtering.
 | Token | `'cursor'` | `{ rows, next }`, with `next: null` at the end |
 
 With after-id, always sort on the id as well. Otherwise rows with equal values can be skipped.
+
+### Data from a streaming server
+
+`streamRows` keeps the rows up to date from a connection that stays open. The list is shown while it is still arriving.
+
+```ts
+readonly payments = signal<readonly Payment[]>([]);
+readonly stream = streamRows<Payment>({
+  rows: this.payments,
+  newest: 'first',
+  limit: 10_000,
+  open: async function* (signal) {
+    yield* readNdjson<RowChange<Payment>>(await fetch('/api/payments', { signal }));
+  },
+});
+```
+
+```html
+<sg-grid [(rows)]="payments" [columns]="paymentColumns" />
+{{ stream.status() }}
+<button type="button" (click)="stream.paused() ? stream.resume() : stream.pause()">Pause or resume</button>
+```
+
+Every message from the server is a `RowChange`, all fields optional. For NDJSON that is one JSON object per line:
+
+```json
+{"reset":true,"rows":[{"id":1,"amount":20},{"id":2,"amount":35}]}
+{"rows":[{"id":2,"amount":40},{"id":3,"amount":15}],"removed":[1]}
+```
+
+A known id replaces the row, other rows are added, and `reset` starts over with an empty list. Send oldest rows first.
+`open` can return any async iterable or Observable, so WebSocket and server-sent events work too, here as `open: events`:
+
+```ts
+const events = () =>
+  new Observable<RowChange<Payment>>((subscriber) => {
+    const source = new EventSource('/api/payments/events');
+    source.onmessage = (event) => subscriber.next(JSON.parse(event.data));
+    source.onerror = () => subscriber.error(new Error('Connection lost'));
+    return () => source.close();
+  });
+```
+
+- Searching, sorting, filtering, trees and pivots work on the streamed rows, in the browser. To let the server do that, read your
+  own query in `open` and call `stream.reconnect()` when it changes.
+- Messages are shown together every 100 ms (`interval`). `limit` drops the oldest rows, for a list without an end.
+- After an error it reconnects, waiting up to 30 seconds. The rows stay; let the server send `reset` with a full list, so that
+  rows removed in the meantime disappear.
+- If the user scrolled down, the same rows stay in view while others arrive above them.
+- A changed row from the server replaces an edit of the user, so send edits to the server in `(cellEdit)`.
 
 ### Language
 

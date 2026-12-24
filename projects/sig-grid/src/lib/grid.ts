@@ -528,6 +528,12 @@ export class SignalGrid<T = any> {
     afterNextRender(() => this.scrollToRow(id), { injector: this.injector });
   }
 
+  /** Live data changes the count all the time. A screen reader only hears it after a search or filter. */
+  protected readonly quietCount = linkedSignal<{ rows: unknown; query: unknown }, boolean>({
+    source: () => ({ rows: this.rows(), query: this.query() }),
+    computation: (now, last) => !this.source() && !!last && last.source.query === now.query,
+  });
+
   // ---- Visible part ----
   private readonly size = signal({ width: 1000, height: 480 });
   private readonly coarse = signal(false);
@@ -700,6 +706,29 @@ export class SignalGrid<T = any> {
       // firstRow is still the old position; the browser may already have clamped scrollTop to the new height.
       if (previousSize && previousSize !== size) this.scroller().nativeElement.scrollTop = untracked(this.firstRow) * size;
       previousSize = size;
+    });
+
+    // Keep the same rows in view when live data adds or removes rows above them. At the top you follow the newest rows.
+    let shown: { view: ViewRow[]; rows: unknown; layout: unknown[] } | undefined;
+    afterRenderEffect(() => {
+      const last = shown;
+      const view = this.view();
+      const layout = [
+        this.query(), this.expanded(), this.closed(), this.tree(), this.pivot(), this.currentPage(), this.rowSize(), this.printing(), this.source(),
+      ];
+      shown = { view, rows: this.rows(), layout };
+      if (!last || last.view === view || last.rows === shown.rows || last.layout.some((value, i) => value !== layout[i])) return;
+      const scroller = this.scroller().nativeElement;
+      const first = untracked(this.firstRow);
+      if (!first && !scroller.scrollTop) return;
+      const indexOf = this.indexOf();
+      const moves = last.view
+        .slice(first, first + Math.ceil(untracked(this.size).height / this.rowSize()))
+        .flatMap((item, i) => (indexOf.has(item.id) ? [indexOf.get(item.id)! - first - i] : []))
+        .sort((a, b) => a - b);
+      // The middle one, because with a sorted column a single row can jump far away.
+      const shift = moves[moves.length >> 1];
+      if (shift) this.scrollTo(scroller.scrollTop + shift * this.rowSize());
     });
 
     afterRenderEffect(() => {

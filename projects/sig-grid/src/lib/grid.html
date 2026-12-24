@@ -245,7 +245,7 @@
 <p class="sg-hidden" [id]="uid + '-keys'">{{ text.keys }} @if (selectable()) { {{ text.selectKeys }} } @if (movable()) { {{ text.moveKeys }} }</p>
 @if (carrying() !== null) { <p class="sg-hint">{{ text.moveChoose }}</p> }
 <div class="sg-footer">
-  <span role="status">{{ countText() }}</span>
+  <span role="status" [attr.aria-live]="quietCount() ? 'off' : 'polite'">{{ countText() }}</span>
   @if (selectable() && selectedCount()) { <span class="sg-count">{{ selectedText() }}</span> }
   @if (remote.loading() || exporting()) { <span class="sg-loading">{{ text.loading }}</span> }
   <span class="sg-hidden" role="status">{{ announcement() }}</span>

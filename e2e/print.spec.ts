@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { cell, openCase, row } from './helpers';
+import { cell, openCase, row, status } from './helpers';
 
 /** Usable width of A4 with a 12 mm margin, in CSS pixels. */
 const PAPER = { portrait: 703, landscape: 1032 };
@@ -16,14 +16,15 @@ const cutOff = (page: Page) =>
     .map((e) => e.textContent!.trim()));
 
 for (const [name, width] of Object.entries(PAPER)) {
-  for (const title of ['100,000', 'Tree', 'Pivot', 'Server', 'Live', 'Events', 'Review']) {
+  for (const title of ['100,000', 'Tree', 'Pivot', 'Server', 'Live', 'Streaming', 'Events', 'Review']) {
     test(`${title} fits on ${name} paper, with all rows and without buttons`, async ({ page }) => {
       await openCase(page, title);
       await expect(page.locator('.sg-row').first()).toBeVisible();
-      if (title === 'Live') await page.getByRole('button', { name: 'Pause' }).click();
+      if (title === 'Live' || title === 'Streaming') await page.getByRole('button', { name: 'Pause' }).click();
       await paper(page, width);
       expect(await cutOff(page)).toEqual([]);
-      const count = { '100,000': 2000, Tree: 507, Pivot: 4, Server: 100, Live: 50, Events: 1000, Review: 25 }[title]!;
+      const count = { '100,000': 2000, Tree: 507, Pivot: 4, Server: 100, Live: 50, Events: 1000, Review: 25 }[title] ?? Number((await status(page).textContent())!.replace(/\D/g, ''));
+      expect(count).toBeGreaterThan(0);
       await expect(page.locator('.sg-row')).toHaveCount(count);
       // The text of an active filter is printed on purpose.
       expect(await page.locator('sg-grid button:visible:not(.sg-sort):not(.sg-chip > button:first-child)').count()).toBe(0);
@@ -33,6 +34,14 @@ for (const [name, width] of Object.entries(PAPER)) {
     });
   }
 }
+
+test('a wide font also fits on portrait paper', async ({ page }) => {
+  await openCase(page, 'Server');
+  await expect(page.locator('.sg-row').first()).toBeVisible();
+  await page.addStyleTag({ content: 'sg-grid { --sg-font: 14px/1.4 "DejaVu Sans", Verdana, sans-serif; }' });
+  await paper(page, PAPER.portrait);
+  expect(await cutOff(page)).toEqual([]);
+});
 
 test('long text wraps and large numbers stay whole', async ({ page }) => {
   await openCase(page, '100,000');

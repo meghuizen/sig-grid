@@ -6,11 +6,12 @@ import { locale } from './locale';
 import { Pivot } from './pivot';
 import { Review } from './review';
 import { Server } from './server';
+import { Stream } from './stream';
 import { Tree } from './tree';
 
 @Component({
   selector: 'app-root',
-  imports: [Large, Tree, Pivot, Server, Live, Events, Review],
+  imports: [Large, Tree, Pivot, Server, Live, Stream, Events, Review],
   template: `
     <header>
       <h1>sig-grid</h1>
@@ -31,6 +32,7 @@ import { Tree } from './tree';
         @case ('pivot') { <app-pivot /> }
         @case ('server') { <app-server /> }
         @case ('live') { <app-live /> }
+        @case ('stream') { <app-stream /> }
         @case ('events') { <app-events /> }
         @case ('review') { <app-review /> }
       }
@@ -63,6 +65,7 @@ export class App {
     { id: 'pivot', title: 'Pivot', hint: 'Invoice amounts per group. Double-click a group to see its invoices.' },
     { id: 'server', title: 'Server', hint: 'Simulated API with 25,000 invoices. After-id and token load more while scrolling.' },
     { id: 'live', title: 'Live data', hint: 'Fictional stock prices: 500 of the 5,000 rows change five times per second. Editing and paging keep working.' },
+    { id: 'stream', title: 'Streaming', hint: 'Payments from a simulated streaming server, newest first. Scroll down: your place stays put while new payments arrive.' },
     { id: 'review', title: 'Review', hint: 'Double-click an overdue invoice and work through the list with Previous and Next. Marking one as paid does not lose your place.' },
     { id: 'events', title: 'Events', hint: 'Select rows with the checkboxes, Shift-click or Space. Everything you do appears in the log.' },
   ];

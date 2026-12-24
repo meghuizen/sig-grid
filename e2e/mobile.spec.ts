@@ -7,7 +7,7 @@ const touch = (client: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd'
   client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
 
 test('fits the screen: cards on a phone, table on a tablet', async ({ page }) => {
-  for (const title of ['100,000', 'Tree', 'Pivot', 'Server', 'Live', 'Events', 'Review']) {
+  for (const title of ['100,000', 'Tree', 'Pivot', 'Server', 'Live', 'Streaming', 'Events', 'Review']) {
     const errors = await openCase(page, title);
     const cards = page.viewportSize()!.width < 600 && title !== 'Pivot';
     await expect(page.locator('sg-grid')).toHaveClass(cards ? /sg-cards/ : /^(?!.*sg-cards)/);

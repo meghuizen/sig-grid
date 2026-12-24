@@ -3,8 +3,10 @@
  * `@ts-expect-error` fails the check when the mistake below it is no longer caught.
  */
 import {
-  CellClick, CellEdit, Column, DataSource, defineColumns, Filter, GridCell, GridCellContext, LoadResult, Option, RowSelection, SignalGrid,
+  CellClick, CellEdit, Column, DataSource, defineColumns, Filter, GridCell, GridCellContext, LoadResult, Option, readNdjson, RowChange, RowSelection,
+  SignalGrid, streamRows,
 } from 'sig-grid';
+import { signal } from '@angular/core';
 
 type Equal<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 const is = <Expected>() => <Actual>(_: Actual, __: Equal<Expected, Actual>) => {};
@@ -113,3 +115,13 @@ export function component(grid: SignalGrid<Invoice>, cell: GridCellContext<Invoi
   is<unknown>()(computed.value, true);
 }
 export type CellDirective = GridCell<Invoice, 'amount'>;
+
+// Streaming: the messages must match the rows of the grid.
+export const streams = () => {
+  const rows = signal<readonly Invoice[]>([]);
+  streamRows({ rows, open: async function* (abort) {
+    yield* readNdjson<RowChange<Invoice>>(await fetch('/stream', { signal: abort }));
+  } });
+  // @ts-expect-error a message with other rows
+  streamRows<Invoice>({ rows, open: async function* () { yield { rows: [{ id: 'x' }] }; } });
+};

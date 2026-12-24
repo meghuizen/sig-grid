@@ -14,7 +14,7 @@ pnpm screenshots   # recreate the README images
 ```
 
 - `projects/sig-grid`: the library
-- `projects/demo`: seven examples
+- `projects/demo`: eight examples
 - `type-tests`: what must compile for users, and which mistakes must not
 - `docs/use-cases.md`: use cases and the tests that cover them
 
