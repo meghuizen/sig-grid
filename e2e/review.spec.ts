@@ -15,26 +15,29 @@ test('works through a filtered and sorted list from a detail screen, while editi
 
   // Every invoice is marked as paid, so it leaves the filter. None may be skipped.
   for (let i = 0; i < 4; i++) {
-    expect(await number(page)).toBe(list[i]);
+    await expect.poll(() => number(page)).toBe(list[i]);
     await expect(screen(page).getByRole('status')).toHaveText(new RegExp(`^${i + 1} of `));
     await screen(page).getByLabel('Status').selectOption('paid');
     await button(page, 'Next').click();
   }
   await button(page, 'Previous').click();
-  expect(await number(page)).toBe(list[3]);
+  await expect.poll(() => number(page)).toBe(list[3]);
   await button(page, 'Next').click();
+  await expect.poll(() => number(page)).toBe(list[4]);
 
   await button(page, 'Back to list').click();
   await expect(page.locator('sg-grid')).toBeVisible();
-  const left = await texts(page, 'number');
-  expect(left[0]).toBe(list[4]);
+  await expect.poll(async () => (await texts(page, 'number'))[0]).toBe(list[4]);
   await expect(page.locator('.sg-current')).toContainText(list[4]);
 });
 
 test('continues on the next page and shows that row when you return', async ({ page }) => {
   await openCase(page, 'Review');
   await page.locator('.sg-row').first().locator('[data-column=city]').dblclick();
-  for (let i = 0; i < 40; i++) await button(page, 'Next').click();
+  for (let i = 0; i < 40; i++) {
+    await button(page, 'Next').click();
+    await expect(screen(page).getByRole('status')).toHaveText(new RegExp(`^${i + 2} of `));
+  }
   await expect(screen(page).getByRole('status')).toHaveText(/^41 of /);
   const current = await number(page);
   await button(page, 'Back to list').click();

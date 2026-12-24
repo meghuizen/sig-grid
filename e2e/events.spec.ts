@@ -2,16 +2,19 @@ import { expect, Page, test } from '@playwright/test';
 import { cell, openCase, row } from './helpers';
 
 const log = (page: Page) => page.getByRole('list', { name: 'Event log' }).getByRole('listitem');
-/** Names of the events since the previous call, oldest first. */
+/** Waits until exactly these events were added since the previous call, oldest first. */
 function recorder(page: Page) {
   let seen = 0;
-  return async () => {
-    const all = (await log(page).allTextContents()).map((text) => text.trim()).filter((text) => text !== 'No events yet').reverse();
-    const fresh = all.slice(seen);
-    seen = all.length;
-    return fresh;
+  const all = async () => (await log(page).allTextContents()).map((text) => text.trim()).filter((text) => text !== 'No events yet').reverse();
+  return {
+    skip: async () => void (seen = (await all()).length),
+    expect: async (expected: string[], shorten = (text: string) => text) => {
+      await expect.poll(async () => (await all()).slice(seen).map(shorten)).toEqual(expected);
+      seen += expected.length;
+    },
   };
 }
+const nameOnly = (text: string) => text.split(' ')[0];
 
 test.beforeEach(async ({ page }) => {
   expect(await openCase(page, 'Events')).toEqual([]);
@@ -42,60 +45,62 @@ test('selects with checkboxes, Shift, keyboard and select all', async ({ page })
 test('reports clicks, details and the context menu', async ({ page }) => {
   const events = recorder(page);
   await cell(page, 2, 'city').click();
-  expect((await events()).map((e) => e.split(' ')[0])).toEqual(['cellFocus', 'cellClick', 'rowClick']);
+  await events.expect(['cellFocus', 'cellClick', 'rowClick'], nameOnly);
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect(log(page).first()).toHaveText('rowClose INV100001');
-  expect(await events()).toEqual(['rowOpen INV100001', 'rowClose INV100001']);
+  await events.expect(['rowOpen INV100001', 'rowClose INV100001']);
   await cell(page, 3, 'number').click({ button: 'right' });
-  expect(await events()).toEqual(['cellContextMenu INV100002, number']);
+  await events.expect(['cellContextMenu INV100002, number']);
 });
 
 test('makes the first cell active with the keyboard, also after a press beside the rows', async ({ page }) => {
   const events = recorder(page);
   await page.getByRole('searchbox').fill('INV100001');
   await expect(page.locator('.sg-row')).toHaveCount(1);
-  await events();
+  await expect(log(page).first()).toContainText('INV100001');
+  await events.skip();
   const list = (await page.locator('.sg-scroller').boundingBox())!;
   await page.mouse.click(list.x + 200, list.y + list.height - 20);
-  expect(await events()).toEqual([]);
+  await events.expect([]);
   await page.keyboard.press('ArrowRight');
-  expect(await events()).toEqual(['cellFocus INV100001, name', 'cellFocus INV100001, number']);
+  await events.expect(['cellFocus INV100001, name', 'cellFocus INV100001, number']);
 });
 
 test('reports the start and end of editing, saved or not', async ({ page }) => {
   await cell(page, 2, 'amount').click();
+  await expect(log(page).first()).toContainText('rowClick');
   const events = recorder(page);
-  await events();
+  await events.skip();
   await page.keyboard.press('F2');
   await page.keyboard.type('12');
   await page.keyboard.press('Enter');
-  const saved = await events();
-  expect(saved.map((e) => e.split(' ')[0])).toEqual(['editStart', 'cellEdit', 'editStop']);
-  expect(saved[2]).toBe('editStop saved');
+  await expect(log(page).first()).toHaveText('editStop saved');
+  await events.expect(['editStart', 'cellEdit', 'editStop'], nameOnly);
   await page.keyboard.press('F2');
   await page.keyboard.press('Escape');
-  expect(await events()).toEqual(['editStart amount', 'editStop not saved']);
+  await events.expect(['editStart amount', 'editStop not saved']);
 });
 
 test('reports a moved and a resized column once', async ({ page }) => {
   const events = recorder(page);
   const button = page.locator('.sg-heading[data-column=number] .sg-sort');
   await button.press('Alt+ArrowRight');
-  expect(await events()).toEqual(['columnMove number: 1 > 2']);
+  await events.expect(['columnMove number: 1 > 2']);
   const grip = (await page.locator('.sg-heading[data-column=number] .sg-resize').boundingBox())!;
   await page.mouse.move(grip.x + 4, grip.y + 5);
   await page.mouse.down();
   await page.mouse.move(grip.x + 44, grip.y + 5, { steps: 5 });
   await page.mouse.up();
-  expect(await events()).toEqual(['columnResize number: 190']);
+  await events.expect(['columnResize number: 190']);
 });
 
 test('reports a moved row', async ({ page }) => {
   await cell(page, 1, 'city').click();
+  await expect(log(page).first()).toContainText('rowClick');
   const events = recorder(page);
-  await events();
+  await events.skip();
   await page.keyboard.press('Alt+ArrowDown');
-  expect(await events()).toEqual(['rowMove INV100000 after INV100001']);
+  await events.expect(['rowMove INV100000 after INV100001']);
   await expect(row(page, 1)).toBeVisible();
 });
