@@ -39,6 +39,31 @@ test('selection', async ({ page }) => {
   await shoot(page, 'selection');
 });
 
+test('streaming', async ({ page }) => {
+  await open(page, 'Streaming');
+  // Long enough for a mix of pending and settled payments.
+  await page.waitForTimeout(4000);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await shoot(page, 'streaming');
+});
+
+test('details', async ({ page }) => {
+  await open(page, '100,000');
+  await cell(page, 3, 'city').dblclick();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Next row' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/images/details.png' });
+});
+
+test('filter', async ({ page }) => {
+  await open(page, '100,000');
+  await page.getByRole('button', { name: 'Filter: Status' }).click();
+  await page.locator('dialog[open]').getByRole('checkbox').first().waitFor();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/images/filter.png' });
+});
+
 test.describe('dark theme', () => {
   test.use({ colorScheme: 'dark' });
   test('dark', async ({ page }) => {

@@ -12,10 +12,10 @@ export interface Payment {
 
 const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium' });
 export const paymentColumns = defineColumns<Payment>([
-  { id: 'id', type: 'number', width: 110, format: { useGrouping: false }, header: { en: 'Payment', nl: 'Betaling', de: 'Zahlung', fr: 'Paiement', ar: 'الدفعة' } },
+  { id: 'id', type: 'number', width: 130, format: { useGrouping: false }, header: { en: 'Payment', nl: 'Betaling', de: 'Zahlung', fr: 'Paiement', ar: 'الدفعة' } },
   { id: 'time', width: 110, header: { en: 'Time', nl: 'Tijd', de: 'Uhrzeit', fr: 'Heure', ar: 'الوقت' } },
-  { id: 'payer', width: 220, mobile: true, header: { en: 'Payer', nl: 'Betaler', de: 'Zahler', fr: 'Payeur', ar: 'الدافع' } },
-  { id: 'payee', width: 220, editable: true, mobile: true, header: { en: 'Payee', nl: 'Ontvanger', de: 'Empfänger', fr: 'Bénéficiaire', ar: 'المستفيد' } },
+  { id: 'payer', minWidth: 200, mobile: true, header: { en: 'Payer', nl: 'Betaler', de: 'Zahler', fr: 'Payeur', ar: 'الدافع' } },
+  { id: 'payee', minWidth: 200, editable: true, mobile: true, header: { en: 'Payee', nl: 'Ontvanger', de: 'Empfänger', fr: 'Bénéficiaire', ar: 'المستفيد' } },
   {
     id: 'amount', type: 'number', width: 150, mobile: true, format: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
     header: { en: 'Amount (EUR)', nl: 'Bedrag (EUR)', de: 'Betrag (EUR)', fr: 'Montant (EUR)', ar: 'المبلغ (يورو)' },

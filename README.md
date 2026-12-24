@@ -34,6 +34,10 @@ pivots, server-side data and phones.
 |---|---|
 | ![Tree grid](https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/tree.png) | ![Pivot grid](https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/pivot.png) |
 
+| Filter with counts | Details with previous and next row |
+|---|---|
+| ![Filter on status, with the number of invoices per value](https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/filter.png) | ![Details of one invoice, with buttons for the previous and next row](https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/details.png) |
+
 | Dark mode | Phone |
 |---|---|
 | ![Dark mode](https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/dark.png) | <img src="https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/mobile.png" alt="Card layout on a phone" width="260"> |
@@ -277,6 +281,8 @@ readonly stream = streamRows<Payment>({
 {{ stream.status() }}
 <button type="button" (click)="stream.paused() ? stream.resume() : stream.pause()">Pause or resume</button>
 ```
+
+![Payments that arrive from a streaming server, newest first, while the list is paused](https://raw.githubusercontent.com/meghuizen/sig-grid/main/docs/images/streaming.png)
 
 Every message from the server is a `RowChange`, all fields optional. For NDJSON that is one JSON object per line:
 
