@@ -62,7 +62,7 @@ input[type='checkbox'] { inline-size: 16px; block-size: 16px; margin: 0; flex: n
 .sg-chip button { display: inline-flex; align-items: center; min-block-size: 28px; padding: 2px 8px; border: 0; background: none; text-align: start; }
 .sg-chip button + button { padding-inline: 2px 6px; }
 
-.sg-scroller { position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.sg-scroller { position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }
 .sg-head, .sg-row, .sg-total { display: grid; grid-template-columns: var(--sg-columns); min-inline-size: var(--sg-width); }
 .sg-head { position: sticky; inset-block-start: 0; z-index: 3; block-size: 38px; background: var(--_raised); border-block-end: 1px solid var(--_line); }
 .sg-heading { position: relative; display: flex; align-items: center; min-inline-size: 0; padding-inline-end: 6px; user-select: none; }
@@ -253,4 +253,8 @@ dt { color: var(--_muted); }
   .sg-detail.sg-wide sg-grid { block-size: auto; }
   .sg-detail > header button, .sg-navigation { display: none; }
   dt, dd { break-inside: avoid; }
+}
+/* Narrow paper: numbers and headings do not wrap, so leave room for fonts that are wider than average. */
+@media print and (orientation: portrait) {
+  :host { font-size: max(7.5pt, var(--sg-print-font) * 0.9); }
 }
