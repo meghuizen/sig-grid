@@ -1,6 +1,6 @@
 {
   "name": "sig-grid",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Angular data grid built entirely on signals and fully zoneless: tree data, pivot, inline editing, fuzzy search, server-side data, Excel export and virtual scrolling.",
   "keywords": [
     "angular",
