@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": false,
+    "exactOptionalPropertyTypes": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "paths": { "sig-grid": ["../dist/sig-grid/types/sig-grid.d.ts"] }
+  },
+  "files": ["public-api.ts"],
+  "references": []
+}

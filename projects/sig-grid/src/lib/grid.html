@@ -1,0 +1,337 @@
+@let text = t();
+
+@if (toolbar()) {
+  <div class="sg-toolbar">
+    <div class="sg-search" role="search">
+      <sg-icon name="search" />
+      <input
+        type="search" enterkeyhint="search" autocomplete="off" [id]="uid + '-search'"
+        [attr.aria-label]="text.search" [placeholder]="text.search"
+        [value]="search()" (focus)="warmSearch()" (input)="onSearch($any($event.target).value)"
+      />
+      @if (search()) {
+        <button type="button" class="sg-button" [attr.aria-label]="text.clearSearch" (click)="search.set('')"><sg-icon name="close" /></button>
+      }
+    </div>
+    <div class="sg-tools">
+    <label class="sg-check"><input type="checkbox" [checked]="fuzzy()" (change)="fuzzy.set($any($event.target).checked)" />{{ text.fuzzy }}</label>
+
+    @if (cards() && multiple()) {
+      <label class="sg-check"><input type="checkbox" [checked]="allSelected() === 'all'" [indeterminate]="allSelected() === 'some'" (change)="toggleAll($event)" />{{ text.selectAll }}</label>
+    }
+    @if (cards()) {
+      <!-- Without a header, sorting and filtering are found here. -->
+      <select class="sg-control" [attr.aria-label]="text.sort" (change)="setSort($any($event.target).value, sort()[0]?.direction ?? 'asc')">
+        <option value="">{{ text.sort }}</option>
+        @for (column of allColumns(); track column.id) {
+          @if (column.sortable) { <option [value]="column.id" [selected]="sort()[0]?.column === column.id">{{ column.header }}</option> }
+        }
+      </select>
+      @if (sort()[0]; as key) {
+        <button
+          type="button" class="sg-button sg-outline" [attr.aria-label]="key.direction === 'asc' ? text.ascending : text.descending"
+          (click)="setSort(key.column, key.direction === 'asc' ? 'desc' : 'asc')"
+        ><sg-icon [name]="key.direction === 'asc' ? 'up' : 'down'" /></button>
+      }
+      <select #filterSelect class="sg-control" [attr.aria-label]="text.filter" (change)="openFilter(filterSelect.value, filterSelect); filterSelect.value = ''">
+        <option value="">{{ text.filter }}</option>
+        @for (column of filterableColumns(); track column.id) { <option [value]="column.id">{{ column.header }}</option> }
+      </select>
+    }
+
+    <span class="sg-spacer"></span>
+    <ng-content select="[sgToolbar]" />
+    @if (exportName()) {
+      <span class="sg-group" role="group" [attr.aria-label]="text.export">
+        <button type="button" class="sg-button sg-outline" [attr.aria-label]="text.export + ' CSV'" [disabled]="exporting()" (click)="exportAs('csv')"><sg-icon name="export" />CSV</button>
+        <button type="button" class="sg-button sg-outline" [attr.aria-label]="text.export + ' Excel'" [disabled]="exporting()" (click)="exportAs('xlsx')"><sg-icon name="export" />Excel</button>
+      </span>
+    }
+    </div>
+  </div>
+}
+
+@if (printing()) {
+  <p class="sg-print">
+    @if (search().trim()) { <span>{{ text.search }}: "{{ search().trim() }}"</span> }
+    <span>{{ printSummary() }}</span>
+  </p>
+}
+
+@if (filterChips().length) {
+  <div class="sg-chips">
+    @for (chip of filterChips(); track $index) {
+      <span class="sg-chip">
+        <button type="button" #chipButton (click)="openFilter(chip.filter.column, chipButton)">{{ chip.text }}</button>
+        <button type="button" [attr.aria-label]="text.clear + ': ' + chip.text" (click)="clearFilter(chip.filter)"><sg-icon name="close" /></button>
+      </span>
+    }
+    <button type="button" class="sg-button" (click)="clearFilter()">{{ text.clearAll }}</button>
+  </div>
+}
+
+<div
+  #scroller class="sg-scroller" tabindex="0" [attr.role]="tree() || pivotResult() ? 'treegrid' : 'grid'"
+  [attr.aria-label]="label() ?? null" [attr.aria-describedby]="uid + '-keys'" [attr.aria-rowcount]="rowCount()" [attr.aria-colcount]="visibleColumns().length"
+  [attr.aria-activedescendant]="activeCellId()" [attr.aria-busy]="remote.loading()"
+  [style.--sg-columns]="template()" [style.--sg-width]="cards() ? null : tableWidth() + 'px'"
+  [attr.aria-multiselectable]="multiple() ? true : null"
+  [class.sg-pinned]="pivotResult()" [class.sg-dragging]="dragging() !== null" [class.sg-carrying]="carrying() !== null"
+  (keydown)="onKey($event)" (focus)="onFocus()" (pointerdown)="pressed = true" (contextmenu)="onContextMenu($event)"
+>
+  @if (!cards()) {
+    <div class="sg-head" role="row" aria-rowindex="1">
+      @for (column of visibleColumns(); track column.id; let first = $first) {
+        @let sorted = sortState(column.id);
+        <div
+          class="sg-heading" role="columnheader" [style.--sg-print-width]="printLayout().width(column)" [attr.data-column]="column.id"
+          [attr.aria-sort]="sorted ? (sorted.direction === 'asc' ? 'ascending' : 'descending') : null"
+          [class.sg-end]="column.type === 'number'"
+          [class.sg-drop-start]="columnDrop()?.id === column.id && !columnDrop()!.after"
+          [class.sg-drop-end]="columnDrop()?.id === column.id && columnDrop()!.after"
+          (pointerdown)="startColumnDrag($event, column)"
+        >
+          @if (first && multiple()) {
+            <input
+              type="checkbox" class="sg-select" [attr.aria-label]="text.selectAll" [title]="text.selectAll"
+              [checked]="allSelected() === 'all'" [indeterminate]="allSelected() === 'some'"
+              (pointerdown)="$event.stopPropagation()" (change)="toggleAll($event)"
+            />
+          }
+          @if (printing()) {
+            <!-- Not a button: Chrome drops its text when repeating the header on the next page. -->
+            {{ column.header }} @if (sorted) { <sg-icon [name]="sorted.direction === 'asc' ? 'up' : 'down'" />{{ sorted.order }} }
+          } @else if (column.sortable) {
+            <button type="button" class="sg-sort" [title]="column.header" (click)="toggleSort(column.id, $event)" (keydown)="onHeadingKey($event, column)">
+              <span class="sg-ellipsis">{{ column.header }}</span>
+              @if (sorted) { <sg-icon [name]="sorted.direction === 'asc' ? 'up' : 'down'" />{{ sorted.order }} }
+            </button>
+          } @else { <span class="sg-sort sg-ellipsis">{{ column.header }}</span> }
+          @if (column.filter) {
+            <button
+              #filterButton type="button" class="sg-button sg-filter" [class.sg-on]="filterOf(column.id)"
+              [attr.aria-label]="text.filter + ': ' + column.header"
+              (pointerdown)="$event.stopPropagation()" (click)="openFilter(column.id, filterButton)"
+            ><sg-icon name="filter" /></button>
+          }
+          <span class="sg-resize" (pointerdown)="startResize($event, column)" (dblclick)="resetWidth($event, column)"></span>
+        </div>
+      }
+    </div>
+  }
+
+  <div #body class="sg-body" role="rowgroup" [style.height.px]="view().length * rowSize()">
+    @for (entry of window(); track entry.item.id) {
+      @let item = entry.item;
+      <div
+        class="sg-row" role="row" [style.transform]="'translateY(' + entry.index * rowSize() + 'px)'"
+        [attr.data-row]="item.id" [attr.aria-rowindex]="entry.index + 2"
+        [attr.aria-level]="tree() || pivotResult() ? item.level + 1 : null"
+        [attr.aria-expanded]="item.hasChildren ? item.expanded : null"
+        [attr.aria-setsize]="tree() || pivotResult() ? item.siblings : null" [attr.aria-posinset]="tree() || pivotResult() ? item.position : null"
+        [attr.aria-selected]="selectable() ? selected().has(item.id) : null" [class.sg-selected]="selectable() && selected().has(item.id)"
+        [class.sg-odd]="entry.index % 2" [class.sg-current]="active()?.rowId === item.id"
+        [class.sg-dragged]="dragging() === item.id || carrying() === item.id" [class.sg-parent]="item.hasChildren"
+        [class.sg-drop-before]="drop()?.rowId === item.id && drop()!.position === 'before'"
+        [class.sg-drop-inside]="drop()?.rowId === item.id && drop()!.position === 'inside'"
+        [class.sg-drop-after]="drop()?.rowId === item.id && drop()!.position === 'after'"
+        (dblclick)="onDoubleClick($event, item)"
+      >
+        @for (column of visibleColumns(); track column.id; let first = $first) {
+          @let value = column.text(item.row);
+          @let active = isActive(item.id, column.id);
+          <div
+            class="sg-cell" role="gridcell" [attr.aria-readonly]="canEdit(column, item.row) ? null : true" [id]="active ? uid + '-active' : null" [attr.data-column]="column.id"
+            [class.sg-end]="column.type === 'number'" [class.sg-active]="active"
+            [class.sg-whole]="column.type === 'number' || column.type === 'date'" [style.--sg-level]="first ? item.level : null"
+            (click)="onCellClick($event, item, column.id)"
+          >
+            @if (first) {
+              @if (movable() && !pivotResult()) {
+                <button
+                  type="button" class="sg-button sg-grip" tabindex="-1" [disabled]="!dragEnabled()"
+                  [attr.aria-label]="text.move" [title]="dragEnabled() ? text.move : text.moveDisabled"
+                  (pointerdown)="startRowDrag($event, item)" (click)="onGripClick($event, item)"
+                ><sg-icon name="grip" /></button>
+              }
+              @if (multiple()) {
+                <input
+                  type="checkbox" class="sg-select" tabindex="-1" [attr.aria-label]="text.selectRow" [disabled]="!canSelect()(item.row)"
+                  [checked]="selected().has(item.id)" (mousedown)="$event.shiftKey && $event.preventDefault()" (click)="onSelectClick($event, item)"
+                />
+              }
+              @if (tree() || pivotResult()) {
+                <span class="sg-indent" [style.inline-size.px]="item.level * 18"></span>
+                @if (item.hasChildren) {
+                  <button
+                    type="button" class="sg-button sg-toggle" tabindex="-1" [class.sg-open]="item.expanded"
+                    [attr.aria-label]="item.expanded ? text.collapse : text.expand" (click)="toggle(item)"
+                  ><sg-icon name="toggle" /></button>
+                } @else { <span class="sg-toggle"></span> }
+              }
+            } @else if (cards()) { <span class="sg-label">{{ column.header }}</span> }
+
+            @if (isEditing(item.id, column.id)) {
+              @if (column.options) {
+                <select #editor class="sg-editor" [attr.aria-label]="column.header" (blur)="commitEdit(column, item.id)" (keydown)="onEditorKey($event, column, item.id)">
+                  @for (option of column.options; track $index) {
+                    <option [value]="$index" [selected]="option.value === column.value(item.row)">{{ option.label }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  #editor class="sg-editor" step="any" [type]="editorType(column)" [attr.aria-label]="column.header"
+                  [value]="editorValue(column, item.row)" [attr.aria-invalid]="!!editError()"
+                  [attr.aria-describedby]="editError() ? uid + '-error' : null"
+                  (input)="editError.set('')" (blur)="commitEdit(column, item.id)" (keydown)="onEditorKey($event, column, item.id)"
+                />
+              }
+              @if (editError()) { <span class="sg-error" role="alert" [id]="uid + '-error'">{{ editError() }}</span> }
+            } @else {
+              @if (column.image) {
+                <!-- The space stays, even if there is no image or a broken one. -->
+                <span class="sg-image">
+                  @if (column.image(item.row); as url) {
+                    @for (source of [url]; track source) { <img [attr.loading]="printing() ? 'eager' : 'lazy'" decoding="async" [src]="source" [alt]="column.imageAlt(item.row)" (error)="hideBrokenImage($event)" /> }
+                  }
+                </span>
+              }
+              @if (templates().get(column.id); as cell) {
+                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: item.row, value: column.value(item.row) }" />
+              } @else if (column.type === 'boolean' && !printing()) {
+                <input
+                  type="checkbox" tabindex="-1" [attr.aria-label]="column.header" [checked]="column.value(item.row)"
+                  [disabled]="!canEdit(column, item.row)" (change)="save(column, item.row, $any($event.target).checked)"
+                />
+              } @else {
+                <span class="sg-ellipsis" [class.sg-long]="hasLongWord(value)" [title]="value">
+                  @if (searching() && column.searchable) {
+                    @for (part of segments(value); track $index) { @if (part.hit) { <mark>{{ part.text }}</mark> } @else { {{ part.text }} } }
+                  } @else { {{ value }} }
+                </span>
+              }
+              @if (column.type !== 'boolean' && canEdit(column, item.row)) {
+                <button
+                  type="button" class="sg-button sg-edit" tabindex="-1" [attr.aria-label]="text.edit + ': ' + column.header"
+                  (click)="$event.stopPropagation(); startEdit(item.id, column.id)"
+                ><sg-icon name="edit" /></button>
+              }
+            }
+            @if (first && cards()) {
+              <button type="button" class="sg-button sg-more" [attr.aria-label]="text.details + ': ' + value" (click)="open(item)"><sg-icon name="toggle" /></button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (pivotResult(); as result) {
+    <div class="sg-total" role="row">
+      @for (column of visibleColumns(); track column.id) {
+        <div class="sg-cell" role="gridcell" [class.sg-end]="column.type === 'number'"><span class="sg-ellipsis">{{ column.text(result.total) }}</span></div>
+      }
+    </div>
+  }
+
+  @if (!view().length && !remote.error()) {
+    <div role="row"><p class="sg-message" role="gridcell">{{ remote.loading() ? text.loading : search() || filters().length ? text.noResults : text.empty }}</p></div>
+  }
+</div>
+
+@if (remote.error()) {
+  <div class="sg-failed" role="alert">{{ text.loadError }} <button type="button" class="sg-button sg-outline" (click)="remote.retry()">{{ text.retry }}</button></div>
+}
+<p class="sg-hidden" [id]="uid + '-keys'">{{ text.keys }} @if (selectable()) { {{ text.selectKeys }} } @if (movable()) { {{ text.moveKeys }} }</p>
+@if (carrying() !== null) { <p class="sg-hint">{{ text.moveChoose }}</p> }
+<div class="sg-footer">
+  <span role="status">{{ countText() }}</span>
+  @if (selectable() && selectedCount()) { <span class="sg-count">{{ selectedText() }}</span> }
+  @if (remote.loading() || exporting()) { <span class="sg-loading">{{ text.loading }}</span> }
+  <span class="sg-hidden" role="status">{{ announcement() }}</span>
+  @if (paged()) {
+    <nav class="sg-pager" [attr.aria-label]="text.page">
+      <select class="sg-control" [attr.aria-label]="text.pageSize" (change)="page.set(0); pageSize.set(+$any($event.target).value)">
+        @if (!pageSizes().includes(pageSize() || 100)) { <option selected [value]="pageSize() || 100">{{ pageSize() || 100 }}</option> }
+        @for (size of pageSizes(); track size) { <option [value]="size" [selected]="size === (pageSize() || 100)">{{ size }}</option> }
+      </select>
+      <button type="button" class="sg-button" [attr.aria-label]="text.first" [disabled]="currentPage() === 0" (click)="goToPage(0)"><sg-icon name="first" /></button>
+      <button type="button" class="sg-button" [attr.aria-label]="text.previous" [disabled]="currentPage() === 0" (click)="goToPage(currentPage() - 1)"><sg-icon name="previous" /></button>
+      <span class="sg-page">{{ text.page }} {{ currentPage() + 1 }}@if (pageCount(); as count) { {{ ' ' + text.of }} {{ count }} }</span>
+      <button type="button" class="sg-button" [attr.aria-label]="text.next" [disabled]="!hasNextPage()" (click)="goToPage(currentPage() + 1)"><sg-icon name="toggle" /></button>
+      @if (pageCount(); as count) {
+        <button type="button" class="sg-button" [attr.aria-label]="text.last" [disabled]="!hasNextPage()" (click)="goToPage(count - 1)"><sg-icon name="last" /></button>
+      }
+    </nav>
+  }
+</div>
+
+<dialog #filterDialog class="sg-dialog sg-filter-dialog" [attr.aria-label]="text.filter" (click)="closeOnBackdrop($event)" (close)="filterColumn.set(null)">
+  @if (filterColumn(); as column) {
+    <form (submit)="applyFilter($event)">
+      <h2>{{ column.header }}</h2>
+      @if (column.filter === 'set') {
+        <div class="sg-options">
+          @for (option of filterValues(); track option.value) {
+            <label class="sg-check"><input type="checkbox" name="set" [value]="$index" [checked]="option.checked" />
+              <span class="sg-ellipsis">{{ option.label }}</span><small>{{ option.count }}</small></label>
+          }
+        </div>
+      } @else {
+        <select class="sg-control" name="operator" [attr.aria-label]="text.operator" (change)="filterOperator.set($any($event.target).value)">
+          @for (operator of filterOperators(); track operator) {
+            <option [value]="operator" [selected]="operator === filterOperator()">{{ operatorLabel(operator) }}</option>
+          }
+        </select>
+        @if (filterOperator() !== 'empty' && filterOperator() !== 'notEmpty') {
+          @let between = filterOperator() === 'between';
+          <label>{{ between ? text.from : text.value }}<input class="sg-control" name="value" step="any" [type]="editorType(column)" [value]="filterInput(0)" /></label>
+          @if (between) { <label>{{ text.to }}<input class="sg-control" name="to" step="any" [type]="editorType(column)" [value]="filterInput(1)" /></label> }
+        }
+      }
+      @if (!cards() && !pivotResult()) {
+        <!-- Same as dragging the heading, but with separate clicks. -->
+        <div class="sg-column">
+          <button type="button" class="sg-button sg-outline" [attr.aria-label]="text.columnBack" [title]="text.columnBack" (click)="moveColumn(column, -1)"><sg-icon class="sg-flip" name="back" /></button>
+          <button type="button" class="sg-button sg-outline" [attr.aria-label]="text.columnForward" [title]="text.columnForward" (click)="moveColumn(column, 1)"><sg-icon class="sg-flip" name="forward" /></button>
+          <button type="button" class="sg-button sg-outline" (click)="resizeColumn(column, -20)">{{ text.narrower }}</button>
+          <button type="button" class="sg-button sg-outline" (click)="resizeColumn(column, 20)">{{ text.wider }}</button>
+        </div>
+      }
+      <div class="sg-actions">
+        @if (filterOf(column.id); as filter) { <button type="button" class="sg-button" (click)="clearFilter(filter)">{{ text.clear }}</button> }
+        <button type="submit" class="sg-button sg-primary">{{ text.apply }}</button>
+      </div>
+    </form>
+  }
+</dialog>
+
+<dialog #detailDialog class="sg-dialog sg-detail" [class.sg-wide]="openedPivot()" [attr.aria-label]="text.details" (click)="closeOnBackdrop($event)" (close)="onDetailClose()">
+  <header>
+    <h2 class="sg-ellipsis" aria-live="polite">{{ detailTitle() }}</h2>
+    @if (opened()) {
+      <!-- aria-disabled instead of disabled, because a disabled button loses the focus. -->
+      <span class="sg-navigation">
+        <button type="button" class="sg-button" [attr.aria-label]="text.previousRow" [title]="text.previousRow" [attr.aria-disabled]="!navigation().hasPrevious" (click)="previousRow()"><sg-icon name="previous" /></button>
+        <span class="sg-page">{{ positionText() }}</span>
+        <button type="button" class="sg-button" [attr.aria-label]="text.nextRow" [title]="text.nextRow" [attr.aria-disabled]="!navigation().hasNext" (click)="nextRow()"><sg-icon name="toggle" /></button>
+      </span>
+    }
+    <button type="button" class="sg-button" [attr.aria-label]="text.close" (click)="detailDialog.close()"><sg-icon name="close" /></button>
+  </header>
+  @if (opened(); as row) {
+    @if (detailTemplate(); as detail) {
+      <ng-container [ngTemplateOutlet]="detail.template" [ngTemplateOutletContext]="{ $implicit: row }" />
+    } @else {
+      <dl>
+        @for (column of allColumns(); track column.id) {
+          <dt>{{ column.header }}</dt>
+          <dd>@if (column.image?.($any(row)); as url) { <img class="sg-large" [alt]="column.imageAlt(row)" [src]="url" (error)="hideBrokenImage($event)" /> } {{ column.text(row) }}</dd>
+        }
+      </dl>
+    }
+  } @else if (openedPivot(); as group) {
+    <!-- Double-clicking a group shows the underlying rows in the same grid. -->
+    <sg-grid [rows]="$any(group.rows)" [columns]="columns()" [rowId]="rowId()" [locale]="activeLocale()" [readonly]="true" />
+  }
+</dialog>
