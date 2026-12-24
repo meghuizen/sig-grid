@@ -1,0 +1,58 @@
+{
+  "name": "sig-grid",
+  "version": "0.0.0",
+  "description": "Angular data grid built entirely on signals and fully zoneless: tree data, pivot, inline editing, fuzzy search, server-side data, Excel export and virtual scrolling.",
+  "keywords": [
+    "angular",
+    "angular22",
+    "angular-component",
+    "angular-library",
+    "signals",
+    "angular-signals",
+    "zoneless",
+    "datagrid",
+    "data-grid",
+    "grid",
+    "table",
+    "data-table",
+    "datatable",
+    "angular-grid",
+    "angular-table",
+    "angular-datagrid",
+    "treegrid",
+    "tree-table",
+    "pivot",
+    "pivot-table",
+    "virtual-scroll",
+    "inline-editing",
+    "excel-export",
+    "csv-export",
+    "server-side",
+    "accessibility",
+    "a11y",
+    "rtl",
+    "i18n",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/meghuizen/sig-grid#readme",
+  "bugs": "https://github.com/meghuizen/sig-grid/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meghuizen/sig-grid.git",
+    "directory": "projects/sig-grid"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "rxjs": "^7.4.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts"
+  }
+}

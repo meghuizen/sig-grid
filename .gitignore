@@ -155,3 +155,22 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Angular
+.angular/
+out-tsc/
+__screenshots__/
+
+# Playwright
+test-results/
+playwright-report/
+
+# pnpm only
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+
+# IDE and system
+.idea/
+.DS_Store
+Thumbs.db

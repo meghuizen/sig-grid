@@ -1,0 +1,260 @@
+/* Customise per project: set the --sg variables on sg-grid or on :root. */
+:host {
+  --_text: var(--sg-text, light-dark(#17212b, #e6ebf0));
+  --_muted: var(--sg-muted, light-dark(#5a6875, #9aa8b5));
+  --_surface: var(--sg-surface, light-dark(#fff, #161d24));
+  --_raised: var(--sg-raised, light-dark(#f3f6f8, #1f2831));
+  --_line: var(--sg-line, light-dark(#dce2e8, #2d3843));
+  --_accent: var(--sg-accent, light-dark(#0b62c4, #6cb0ff));
+  --_on-accent: var(--sg-on-accent, light-dark(#fff, #0b1a2b));
+  --_mark: var(--sg-mark, light-dark(#ffe08a, #7a5b00));
+  --_error: var(--sg-error, light-dark(#b3261e, #ff9a92));
+  --_hover: color-mix(in srgb, var(--_accent) 7%, var(--_surface));
+  display: flex;
+  flex-direction: column;
+  block-size: var(--sg-height, 480px);
+  min-inline-size: 0;
+  color: var(--_text);
+  background: var(--_surface);
+  border: 1px solid var(--_line);
+  border-radius: var(--sg-radius, 8px);
+  font: var(--sg-font, 14px/1.4 system-ui, sans-serif);
+  overflow: hidden;
+}
+* { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, button[aria-disabled='true'] { cursor: not-allowed; opacity: 0.4; }
+:focus-visible { outline: 2px solid var(--_accent); outline-offset: -2px; }
+input[type='checkbox'] { inline-size: 16px; block-size: 16px; margin: 0; flex: none; accent-color: var(--_accent); }
+.sg-ellipsis { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.sg-spacer { flex: 1; }
+
+.sg-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none;
+  min-inline-size: 28px; block-size: 28px; padding: 0 6px;
+  border: 1px solid transparent; border-radius: 5px; background: none;
+}
+.sg-button:hover:not(:disabled) { background: color-mix(in srgb, var(--_accent) 14%, transparent); }
+.sg-outline { border-color: var(--_line); background: var(--_surface); }
+.sg-primary, .sg-primary:hover:not(:disabled) { background: var(--_accent); color: var(--_on-accent); padding: 0 14px; }
+.sg-control {
+  block-size: 32px; min-inline-size: 0; max-inline-size: 100%; padding: 0 8px;
+  border: 1px solid var(--_line); border-radius: 5px; background: var(--_surface);
+}
+
+.sg-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-inline-size: 0; }
+.sg-failed { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; color: var(--_error); border-block-start: 1px solid var(--_error); }
+.sg-toolbar, .sg-chips, .sg-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; flex: none; }
+.sg-toolbar, .sg-chips { border-block-end: 1px solid var(--_line); }
+.sg-toolbar .sg-outline { block-size: 32px; }
+.sg-group { display: inline-flex; gap: 6px; }
+.sg-search {
+  display: flex; align-items: center; gap: 6px; flex: 0 1 300px; min-inline-size: 0; block-size: 32px; padding-inline: 8px 2px;
+  border: 1px solid var(--_line); border-radius: 5px; color: var(--_muted);
+}
+.sg-search:focus-within { outline: 2px solid var(--_accent); outline-offset: -1px; }
+.sg-search input { flex: 1; min-inline-size: 0; border: 0; background: none; outline: none; color: var(--_text); }
+.sg-search input::-webkit-search-cancel-button { display: none; }
+.sg-check { display: flex; align-items: center; gap: 7px; }
+.sg-chip { display: inline-flex; max-inline-size: 100%; border-radius: 5px; background: color-mix(in srgb, var(--_accent) 13%, var(--_surface)); }
+.sg-chip button { display: inline-flex; align-items: center; min-block-size: 28px; padding: 2px 8px; border: 0; background: none; text-align: start; }
+.sg-chip button + button { padding-inline: 2px 6px; }
+
+.sg-scroller { position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }
+.sg-head, .sg-row, .sg-total { display: grid; grid-template-columns: var(--sg-columns); min-inline-size: var(--sg-width); }
+.sg-head { position: sticky; inset-block-start: 0; z-index: 3; block-size: 38px; background: var(--_raised); border-block-end: 1px solid var(--_line); }
+.sg-heading { position: relative; display: flex; align-items: center; min-inline-size: 0; padding-inline-end: 6px; user-select: none; }
+.sg-sort { display: flex; align-items: center; gap: 4px; flex: 1; min-inline-size: 0; block-size: 100%; padding: 0 4px 0 10px; border: 0; background: none; font-weight: 600; text-align: start; }
+:host([dir='rtl']) .sg-sort { padding: 0 10px 0 4px; }
+span.sg-sort { display: block; align-content: center; }
+.sg-heading.sg-end .sg-sort { justify-content: flex-end; }
+.sg-filter { color: var(--_muted); opacity: 0.85; }
+.sg-heading:hover .sg-filter, .sg-filter:focus-visible, .sg-filter.sg-on { opacity: 1; }
+.sg-filter.sg-on { color: var(--_accent); }
+.sg-filter.sg-on ::ng-deep path { fill: currentColor; }
+.sg-resize { position: absolute; inset-block: 6px; inset-inline-end: 0; inline-size: 8px; cursor: col-resize; touch-action: none; border-inline-end: 1px solid var(--_line); }
+.sg-resize:hover { border-inline-end: 3px solid var(--_accent); }
+.sg-drop-start { box-shadow: inset 3px 0 var(--_accent); }
+.sg-drop-end { box-shadow: inset -3px 0 var(--_accent); }
+:host([dir='rtl']) .sg-drop-start { box-shadow: inset -3px 0 var(--_accent); }
+:host([dir='rtl']) .sg-drop-end { box-shadow: inset 3px 0 var(--_accent); }
+
+.sg-row { grid-template-rows: minmax(0, 1fr); }
+.sg-body { position: relative; min-inline-size: var(--sg-width); }
+.sg-row { position: absolute; inset-inline: 0; inset-block-start: 0; block-size: var(--sg-row); background: var(--_surface); border-block-end: 1px solid var(--_line); touch-action: manipulation; }
+.sg-row:hover { background: var(--_hover); }
+.sg-current { background: color-mix(in srgb, var(--_accent) 11%, var(--_surface)); }
+.sg-selected, .sg-selected:hover { background: color-mix(in srgb, var(--_accent) 16%, var(--_surface)); }
+.sg-parent { font-weight: 600; }
+.sg-cell { position: relative; display: flex; align-items: center; gap: 6px; min-inline-size: 0; padding-inline: 10px; }
+.sg-cell.sg-end { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.sg-scroller:focus-visible[aria-activedescendant] { outline: none; }
+.sg-search input::placeholder { color: var(--_muted); opacity: 1; }
+.sg-scroller:focus .sg-active { box-shadow: inset 0 0 0 2px var(--_accent); }
+mark { background: var(--_mark); color: inherit; border-radius: 2px; }
+
+.sg-indent { flex: none; }
+input.sg-select { margin: 4px; }
+.sg-heading > .sg-select { margin-inline-start: 10px; }
+.sg-toggle { inline-size: 24px; min-inline-size: 24px; flex: none; padding: 0; }
+.sg-toggle sg-icon { transition: rotate 0.12s; }
+.sg-toggle.sg-open sg-icon { rotate: 90deg; }
+:host([dir='rtl']) .sg-toggle:not(.sg-open) sg-icon, :host([dir='rtl']) .sg-more sg-icon, :host([dir='rtl']) .sg-pager sg-icon { scale: -1 1; }
+.sg-grip { min-inline-size: 22px; padding: 0; margin-inline-start: -4px; color: var(--_muted); cursor: grab; touch-action: none; }
+.sg-image { display: inline-flex; flex: none; inline-size: 28px; block-size: 28px; }
+.sg-image img { inline-size: 28px; block-size: 28px; border-radius: 5px; object-fit: cover; background: var(--_raised); }
+.sg-edit { position: absolute; inset-inline-end: 3px; background: var(--_surface); border-color: var(--_line); opacity: 0; }
+.sg-end .sg-edit { inset-inline: 3px auto; }
+.sg-cell:hover .sg-edit { opacity: 1; }
+.sg-editor { inline-size: 100%; min-inline-size: 0; block-size: calc(100% - 8px); max-block-size: 34px; margin-inline: -5px; padding: 0 5px; border: 1px solid var(--_accent); border-radius: 4px; background: var(--_surface); font-weight: 400; }
+.sg-editor[aria-invalid='true'] { border-color: var(--_error); outline-color: var(--_error); }
+.sg-error { position: absolute; inset-block-start: calc(100% - 3px); inset-inline-start: 4px; z-index: 2; padding: 4px 8px; border-radius: 4px; background: var(--_error); color: var(--_surface); font-weight: 400; white-space: nowrap; }
+.sg-row:has(.sg-error) { z-index: 2; }
+
+.sg-dragging, .sg-dragging * { cursor: grabbing; user-select: none; }
+.sg-dragged { opacity: 0.45; }
+.sg-drop-before { z-index: 1; box-shadow: 0 -2px var(--_accent), inset 0 1px var(--_accent); }
+.sg-drop-after { z-index: 1; box-shadow: 0 2px var(--_accent), inset 0 -1px var(--_accent); }
+.sg-drop-inside { box-shadow: inset 0 0 0 2px var(--_accent); }
+
+.sg-carrying .sg-row { cursor: copy; }
+.sg-hint { margin: 0; padding: 7px 10px; background: var(--_accent); color: var(--_on-accent); }
+.sg-column { display: flex; flex-wrap: wrap; gap: 6px; }
+:host([dir='rtl']) .sg-flip { scale: -1 1; }
+.sg-total { position: sticky; inset-block-end: 0; z-index: 2; block-size: 40px; background: var(--_raised); border-block-start: 1px solid var(--_line); font-weight: 700; }
+.sg-pinned .sg-cell:first-child, .sg-pinned .sg-heading:first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; border-inline-end: 1px solid var(--_line); }
+.sg-message { position: sticky; inset-inline-start: 0; margin: 0; padding: 28px 16px; text-align: center; color: var(--_muted); }
+
+.sg-footer { min-block-size: 40px; padding-block: 5px; border-block-start: 1px solid var(--_line); color: var(--_muted); }
+.sg-pager { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.sg-page { white-space: nowrap; padding-inline: 4px; font-variant-numeric: tabular-nums; }
+
+.sg-dialog { max-inline-size: none; max-block-size: none; padding: 16px; border: 1px solid var(--_line); border-radius: 8px; background: var(--_surface); color: var(--_text); box-shadow: 0 12px 40px #0004; }
+.sg-dialog::backdrop { background: #0005; }
+.sg-dialog h2 { margin: 0; font-size: 16px; }
+.sg-filter-dialog { position: fixed; inset: auto; left: var(--x); top: var(--y); margin: 0; inline-size: 300px; }
+.sg-filter-dialog::backdrop { background: none; }
+.sg-filter-dialog form, .sg-filter-dialog label:not(.sg-check) { display: grid; gap: 10px; }
+.sg-filter-dialog label:not(.sg-check) { gap: 4px; }
+.sg-options { display: grid; gap: 2px; max-block-size: 230px; overflow: auto; }
+.sg-options .sg-check { min-block-size: 30px; flex: none; }
+.sg-options small { margin-inline-start: auto; padding-inline-end: 6px; color: var(--_muted); }
+.sg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sg-detail { position: fixed; inset-block: 0; inset-inline: auto 0; margin: 0; inline-size: min(440px, 100vw); block-size: 100dvh; border-radius: 0; overflow: auto; }
+.sg-detail.sg-wide { inline-size: min(1000px, 100vw); }
+.sg-detail.sg-wide sg-grid { block-size: calc(100% - 44px); }
+.sg-detail > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block-end: 12px; }
+dl { display: grid; grid-template-columns: minmax(90px, 35%) minmax(0, 1fr); margin: 0; }
+dt, dd { margin: 0; padding-block: 8px; border-block-end: 1px solid var(--_line); overflow-wrap: anywhere; }
+dt { color: var(--_muted); }
+.sg-detail h2 { flex: 1; }
+.sg-navigation { display: inline-flex; align-items: center; flex: none; }
+:host([dir='rtl']) .sg-navigation sg-icon { scale: -1 1; }
+.sg-large { display: block; max-inline-size: 160px; max-block-size: 160px; border-radius: 6px; }
+
+/* Narrow: based on the width of the grid itself, not that of the screen. */
+:host(.sg-compact) .sg-search { flex: 1 1 100%; block-size: 40px; }
+:host(.sg-compact) .sg-spacer { display: none; }
+/* One line that scrolls sideways, so that the height is left for the rows. */
+:host(.sg-compact) .sg-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+:host(.sg-compact) .sg-tools > *, :host(.sg-compact) .sg-tools ::ng-deep > * { flex: none; white-space: nowrap; }
+:host(.sg-compact) .sg-tools .sg-control { max-inline-size: 150px; }
+:host(.sg-compact) .sg-tools > .sg-check { order: 1; }
+:host(.sg-compact) .sg-tools > .sg-group { order: 2; }
+:host(.sg-compact) .sg-pager { margin-inline: auto; }
+
+/* Cards: the same rows and cells, stacked instead of side by side. */
+:host(.sg-cards) .sg-row { display: block; min-inline-size: 0; padding: 10px 6px; }
+:host(.sg-cards) .sg-body { min-inline-size: 0; }
+:host(.sg-cards) .sg-cell { block-size: 32px; justify-content: flex-start; font-weight: 400; }
+:host(.sg-cards) .sg-cell:first-child { block-size: 48px; font-size: 1.1em; font-weight: 600; }
+:host(.sg-cards) .sg-label { flex: 0 0 38%; color: var(--_muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:host(.sg-cards) .sg-edit { position: relative; inset: auto; margin-inline-start: auto; opacity: 1; }
+:host(.sg-cards) .sg-more { margin-inline-start: auto; min-inline-size: 40px; block-size: 40px; }
+:host(.sg-cards) .sg-edit + .sg-more { margin-inline-start: 0; }
+
+@media (pointer: coarse) {
+  input:not([type='checkbox']), select { font-size: 16px; } /* Anything smaller makes iOS zoom in. */
+  .sg-control, .sg-toolbar .sg-outline, .sg-pager .sg-button, .sg-primary { block-size: 44px; min-inline-size: 40px; }
+  .sg-chip button { min-block-size: 40px; }
+  .sg-check, .sg-options .sg-check { min-block-size: 44px; }
+  .sg-grip, .sg-toggle { min-inline-size: 34px; block-size: 44px; }
+  .sg-detail > header .sg-button { min-inline-size: 40px; block-size: 44px; }
+  input.sg-select { inline-size: 24px; block-size: 24px; margin: 8px; }
+  .sg-edit { opacity: 1; }
+  .sg-edit, .sg-filter { min-inline-size: 36px; }
+  .sg-edit::after { content: ''; position: absolute; inset-block: -7px; inline-size: 44px; }
+  .sg-end:has(> .sg-edit) { padding-inline-start: 44px; }
+  .sg-cell:has(> .sg-edit):not(.sg-end) { padding-inline-end: 44px; }
+  :host(.sg-cards) .sg-cell { padding-inline: 10px 6px; }
+}
+@media (max-width: 599px) {
+  .sg-filter-dialog { inset: auto 0 0; inline-size: 100%; border-radius: 12px 12px 0 0; padding-block-end: calc(16px + env(safe-area-inset-bottom)); }
+  .sg-filter-dialog::backdrop { background: #0005; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-toggle sg-icon { transition: none; } }
+
+/* High contrast in Windows drops shadows and backgrounds, so borders are needed there. */
+@media (forced-colors: active) {
+  .sg-scroller:focus .sg-active { outline: 2px solid Highlight; outline-offset: -2px; }
+  .sg-current { outline: 1px solid Highlight; outline-offset: -1px; }
+  .sg-selected { border-inline-start: 4px solid Highlight; }
+  .sg-drop-before { border-block-start: 3px solid Highlight; }
+  .sg-drop-after { border-block-end: 3px solid Highlight; }
+  .sg-drop-inside { outline: 3px solid Highlight; outline-offset: -3px; }
+  .sg-filter.sg-on { outline: 2px solid Highlight; }
+  .sg-hint, .sg-error { border: 1px solid; }
+}
+
+/*
+ * Paper: a plain CSS table at full length. That makes the browser repeat the header on every page
+ * and lets long text wrap instead of being cut off.
+ */
+.sg-print { display: none; }
+@media print {
+  :host { display: block; block-size: auto; overflow: visible; border: 0; border-radius: 0; color-scheme: light; background: none; font-size: var(--sg-print-font); line-height: 1.3; }
+  .sg-hint, .sg-toolbar, .sg-footer, .sg-failed, .sg-dialog:not([open]), .sg-filter-dialog, .sg-chip button + button, .sg-chips > .sg-button,
+  .sg-filter, .sg-resize, .sg-select, .sg-grip, .sg-toggle, .sg-edit, .sg-error { display: none; }
+  .sg-print { display: flex; justify-content: space-between; gap: 16pt; margin: 0 0 6pt; }
+  .sg-chips { padding: 0 0 6pt; border: 0; gap: 5pt; }
+  .sg-chip { border: 1px solid var(--_muted); background: none; }
+  .sg-chip button { min-block-size: 0; padding: 2pt 5pt; }
+
+  .sg-scroller { display: table; inline-size: 100%; overflow: visible; border-collapse: collapse; }
+  .sg-head { display: table-header-group; position: static; background: none; break-inside: avoid; } /* Without avoid Chrome does not repeat the header. */
+  .sg-body, .sg-total { display: table-row-group; position: static; block-size: auto !important; background: none; }
+  .sg-row { display: table-row; position: static; block-size: auto; transform: none !important; box-shadow: none; background: none; break-inside: avoid; }
+  .sg-heading, .sg-cell, .sg-pinned .sg-heading:first-child, .sg-pinned .sg-cell:first-child {
+    display: table-cell; position: static; box-shadow: none; background: none; padding: 0.28em 0.6em; border: 0;
+    border-block-end: 1px solid var(--_line); vertical-align: middle; text-align: start;
+  }
+  .sg-head .sg-heading, .sg-pinned .sg-head .sg-heading:first-child { inline-size: var(--sg-print-width); font-weight: 700; border-block-end: 1.5pt solid var(--_text); vertical-align: bottom; }
+  .sg-total .sg-cell, .sg-pinned .sg-total .sg-cell:first-child { border-block-start: 1.5pt solid var(--_text); }
+  .sg-total { break-inside: avoid; }
+  .sg-heading.sg-end, .sg-cell.sg-end { text-align: end; }
+  .sg-heading sg-icon { vertical-align: middle; }
+  .sg-whole, .sg-total .sg-end { white-space: nowrap; }
+  .sg-ellipsis { overflow: visible; white-space: inherit; }
+  .sg-long { overflow-wrap: anywhere; }
+  /* Indent with padding, so that the second line of a long name aligns too. */
+  .sg-indent { display: none; }
+  .sg-row .sg-cell, .sg-pinned .sg-row .sg-cell:first-child { --_image: 0pt; padding-inline-start: calc(0.6em + var(--sg-level, 0) * 12pt + var(--_image)); }
+  .sg-row .sg-cell:has(.sg-image) { --_image: 17pt; }
+  .sg-image { vertical-align: middle; margin-inline: -17pt 1.7pt; inline-size: 13pt; block-size: 13pt; }
+  .sg-image img { inline-size: 100%; block-size: 100%; }
+  mark { print-color-adjust: exact; }
+
+  /* If a detail dialog is open, that is what gets printed. */
+  :host:has(> .sg-detail[open]) > :not(.sg-detail) { display: none; }
+  .sg-detail { position: absolute; inset: 0 0 auto; inline-size: auto; block-size: auto; overflow: visible; padding: 0; border: 0; box-shadow: none; }
+  .sg-detail.sg-wide { inline-size: auto; }
+  .sg-detail.sg-wide sg-grid { block-size: auto; }
+  .sg-detail > header button, .sg-navigation { display: none; }
+  dt, dd { break-inside: avoid; }
+}
+/* Narrow paper: numbers and headings do not wrap, so leave room for fonts that are wider than average. */
+@media print and (orientation: portrait) {
+  :host { font-size: max(7.5pt, var(--sg-print-font) * 0.9); }
+}

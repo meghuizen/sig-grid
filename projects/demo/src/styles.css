@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#0f2a33, #e4eef1);
+  --bg: light-dark(#fff, #101a1f);
+  --band: #0f3b46;
+  --sg-accent: light-dark(#00708a, #58c4dc);
+  --sg-on-accent: light-dark(#fff, #06222b);
+  --sg-text: var(--ink);
+  --sg-surface: light-dark(#fff, #142127);
+  --sg-raised: light-dark(#eef4f5, #1b2c33);
+  --sg-line: light-dark(#d5e0e3, #2b4048);
+  --sg-height: 100%;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+app-root { display: flex; flex-direction: column; height: 100%; }
+
+/* Custom buttons in the toolbar of the grid. */
+button[sgToolbar], select[sgToolbar], [sgToolbar] select { height: 32px; padding: 0 10px; font: inherit; font-size: 14px; color: inherit; background: var(--sg-surface); border: 1px solid var(--sg-line); border-radius: 5px; }
+button[sgToolbar] { cursor: pointer; }
+@media (pointer: coarse) { button[sgToolbar], select[sgToolbar], [sgToolbar] select { height: 44px; font-size: 16px; } }
+@media (max-width: 599px) { main > p { font-size: 13px; line-height: 1.35; } }
+
+/* The grid handles its own print layout, but the surrounding page must be able to grow. */
+@page {
+  size: A4 landscape;
+  margin: 12mm 12mm 14mm;
+  @bottom-right { content: counter(page) ' / ' counter(pages); font: 8pt system-ui, sans-serif; }
+}
+@media print {
+  :root { color-scheme: light; }
+  html, body, app-root { display: block; height: auto; }
+}

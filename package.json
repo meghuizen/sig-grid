@@ -1,0 +1,47 @@
+{
+  "name": "sig-grid-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": ">=12.0.0 <13",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "start": "ng serve demo",
+    "build": "ng build sig-grid && node -e \"for (const f of ['README.md', 'LICENSE']) fs.copyFileSync(f, 'dist/sig-grid/' + f)\"",
+    "build:demo": "ng build demo",
+    "test": "ng test sig-grid --watch=false",
+    "test:types": "tsc -p type-tests && tsc -p e2e",
+    "test:e2e": "pnpm run build:demo && playwright test",
+    "screenshots": "pnpm run build:demo && playwright test -c playwright.screenshots.config.ts"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "http-server": "^14.1.1",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  }
+}

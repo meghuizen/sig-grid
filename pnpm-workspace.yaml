@@ -1,0 +1,17 @@
+packages:
+  - '.'
+
+engineStrict: true
+
+# Only packages set to true here may run install scripts.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+
+# Supply chain protection. pnpm checks these for every entry in the lockfile, in CI as well.
+minimumReleaseAge: 4320 # minutes; malicious releases are usually pulled within 3 days
+trustPolicy: no-downgrade # refuse a release published with weaker proof of origin than earlier ones
+blockExoticSubdeps: true # no transitive dependencies from git or loose tarballs
+strictDepBuilds: true # fail on install scripts that are not listed above
